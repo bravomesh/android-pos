@@ -48,93 +48,34 @@ first-run checklist.
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    ANDROID APK (Capacitor)                  │
-│  ┌───────────────────────────────────────────────────────┐  │
-│  │              React Frontend (Built)                   │  │
-│  │                                                       │  │
-│  │  ┌─────────────────┐      ┌──────────────────────┐   │  │
-│  │  │  Components     │      │  Database Services   │   │  │
-│  │  │  (Material-UI)  │◄────►│  (SQLite)            │   │  │
-│  │  └─────────────────┘      └──────────────────────┘   │  │
-│  └───────────────────────────────────────────────────────┘  │
-│                              │                              │
-│                              ▼                              │
-│                    ┌──────────────────┐                     │
-│                    │   SQLite DB      │                     │
-│                    │   (Local File)   │                     │
-│                    └──────────────────┘                     │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────── Android APK (Capacitor) ────────────────────┐
+│  React screens (MUI)  ──►  api/ facade  ──►  database services  │
+│                                                   │             │
+│                                                   ▼             │
+│                                       SQLite file on the device │
+└───────────────────────────────────────────────────┬─────────────┘
+                                                    │ optional sync
+                                                    ▼
+                                          your Supabase project ──► owner's phone (view only)
 ```
-
-## Prerequisites
-
-- Node.js v14+ (v18+ recommended)
-- npm or yarn
-- Android Studio (for building APK)
-- Java JDK 21 (see BUILDING.md: the JDK 25 bundled with recent Android
-  Studio cannot run this project's Gradle)
-
-## Installation
-
-### 1. Install Dependencies
-
-```bash
-cd mobile_POS
-npm install
-```
-
-### 2. Initialize Capacitor (First Time Only)
-
-```bash
-# Add Android platform
-npx cap add android
-```
-
-### 3. Build the React App
-
-```bash
-npm run build
-```
-
-### 4. Sync with Capacitor
-
-```bash
-npx cap sync android
-```
-
-### 5. Open in Android Studio
-
-```bash
-npx cap open android
-```
-
-### 6. Build APK
-
-In Android Studio:
-1. Go to **Build > Build Bundle(s) / APK(s) > Build APK(s)**
-2. The APK will be in `android/app/build/outputs/apk/debug/`
 
 ## Development
 
-### Run in Browser (Development)
+You need Node.js 18 or later. Building the APK also needs Android Studio and
+JDK 21 (see [BUILDING.md](BUILDING.md)).
 
 ```bash
-npm start
+npm install
+npm run dev          # the app in a browser at http://localhost:3000
+npm test             # the test suite (vitest, against a real SQLite engine)
+npm run dev:android  # the app on a phone over USB, with live reload
+npm run apk          # Daisys-Baby-Shop.apk, ready to install
 ```
 
-This will start the development server at http://localhost:3000
-
-Note: Some SQLite features may not work in browser mode. For full testing, use an Android emulator or device.
-
-### Build for Android
-
-```bash
-# One command to build and sync
-npm run build:android
-```
-
-Then open Android Studio and build the APK.
+The browser build runs the same SQLite database through jeep-sqlite and
+keeps it in IndexedDB, so every screen works there. The one difference is
+that the daily backup files go into the browser's own storage, not a folder
+you can open.
 
 ## Project Structure
 
@@ -146,7 +87,8 @@ src/
 ├── services/
 │   ├── database/            # SQLite: schema and transactions
 │   │                        # (DatabaseService.js), one service per area
-│   └── backup/              # Nightly PDF + JSON export, scheduler, restore
+│   ├── backup/              # Nightly PDF + JSON export, scheduler, restore
+│   └── sync/                # Copy to Supabase for the owner's phone
 ├── components/              # Screens (register, sales, stock, users, ...)
 ├── reducers/, actions/      # Redux: signed-in user and the cart
 └── money.ts                 # The shop's currency, used everywhere
@@ -172,6 +114,7 @@ The app uses SQLite with the following tables:
 | receivings | Inventory purchases |
 | stock_adjustments | Damage, spoilage, theft, shop use and stock takes |
 | daily_exports | Which days have been backed up |
+| product_photos | One photo per product, kept out of the product list |
 
 ## Default login
 
@@ -185,19 +128,14 @@ erases the data.
 
 ## Configuration
 
-### Capacitor Config (`capacitor.config.json`)
+- **Shop name** (menu, sign-in, daily report): `src/shop.ts`
+- **Currency**: `src/money.ts`
+- **App name under the icon**: `appName` in `capacitor.config.json` and
+  `app_name` in `android/app/src/main/res/values/strings.xml`
 
-```json
-{
-  "appId": "com.pos.mobilepos",
-  "appName": "Mobile POS",
-  "webDir": "build"
-}
-```
-
-### Changing App ID
-
-Before building, update the `appId` in `capacitor.config.json` to your own package name.
+Leave the package name `com.pos.mobilepos` as it is once a shop is trading.
+Android treats a new package name as a different app, so the installed one
+and its data would not be updated.
 
 ## Troubleshooting
 

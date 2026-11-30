@@ -48,9 +48,11 @@ and install in one go.
 
 It finds a JDK 21 on its own and says what to do if one is missing. The
 APK is signed with this computer's debug key, which Android accepts for
-sideloading; build updates on the same computer, or Android will refuse to
-install them over the old one (uninstalling first deletes the app's data,
-so take a backup first).
+sideloading. Android only installs an update signed with the same key, so
+build updates on the same computer. To build them on another one, copy
+`~/.android/debug.keystore` across first. Otherwise Android refuses the
+update, and uninstalling first deletes the app's data, so take a backup
+first.
 
 ### Release build (what you install in a shop)
 
@@ -70,9 +72,10 @@ A release APK must be signed, or Android will refuse to install it.
 
 The APK lands at `android/app/build/outputs/apk/release/`.
 
-Bump `versionCode` (an integer, must increase every release) and
-`versionName` in `android/app/build.gradle` before each new build, otherwise
-Android will not install the update over the old one.
+The `versionCode` Android compares is the number of git commits, so each
+commit makes a newer version and updates install over the old one. Change
+`versionName` in `android/app/build.gradle` if you want the version people
+see to change too.
 
 ## 4. Install it on the device
 
@@ -167,8 +170,10 @@ on the shop phone, which makes a new code, and pair the owner's phone again.
 
 ## Where the data lives
 
-Everything is in a local SQLite database on the device. The app never
-contacts a server, so it works with no internet connection at all.
+Everything is in a local SQLite database on the device, and the till needs
+no internet connection at all. The only time the app goes online is to send
+a copy to your own Supabase project, and only when sync is turned on (see
+"Two phones" above).
 
 A daily export runs at 00:30 for the previous day, writing a PDF sales
 report and a full JSON data backup to the app's own folder on shared
