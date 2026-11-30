@@ -28,13 +28,14 @@ import AnimatedNumber from "../motion/AnimatedNumber";
 import ConfirmDialog from "../crud/ConfirmDialog";
 import { initials, tileGradient } from "./productLook";
 import { CART_TARGET } from "./flyToCart";
+import { toast } from "../../toast/useToast";
 
 /**
  * Quantity box for goods sold by weight or length (1.5 kg, 2.25 m). The
  * typed text is kept as-is while editing, so "1." is not snapped back to
  * "1", and is applied when the cashier leaves the box or presses Enter.
  */
-function QtyField({ line, onChange }: { line: CartLine; onChange: (qty: number) => void }) {
+function QtyField({ line, onChange }: { line: CartLine; onChange: (qty: number) => boolean }) {
   const [text, setText] = useState(String(line.qty));
 
   useEffect(() => {
@@ -43,8 +44,7 @@ function QtyField({ line, onChange }: { line: CartLine; onChange: (qty: number) 
 
   const commit = () => {
     const qty = Number(text);
-    if (qty > 0 && qty !== line.qty) onChange(qty);
-    else setText(String(line.qty));
+    if (!(qty > 0 && qty !== line.qty && onChange(qty))) setText(String(line.qty));
   };
 
   return (
@@ -71,7 +71,16 @@ function QtyField({ line, onChange }: { line: CartLine; onChange: (qty: number) 
 
 function CartLineRow({ line }: { line: CartLine }) {
   const dispatch = useDispatch();
-  const set = (qty: number) => dispatch(updateCartItem({ ...line, qty }));
+  // The same check as tapping the product, so a typed or stepped quantity
+  // is caught here too and not only when the sale is charged.
+  const set = (qty: number) => {
+    if (line.inStock !== undefined && qty > line.inStock) {
+      toast.error(`Only ${line.inStock} ${line.name} in stock`);
+      return false;
+    }
+    dispatch(updateCartItem({ ...line, qty }));
+    return true;
+  };
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, py: 1 }} data-testid={`cart-line-${line.id}`}>
