@@ -3,6 +3,7 @@
  */
 
 import db from './DatabaseService';
+import { money } from '../../money';
 
 class VendorsService {
   /**
@@ -132,7 +133,7 @@ class VendorsService {
       );
       const owed = unpaid.reduce((sum, r) => sum + r.owed, 0);
       if (payment > owed + 0.005) {
-        throw new Error(`That is more than the ${owed} owed to this supplier`);
+        throw new Error(`That is more than the ${money(owed)} owed to this supplier`);
       }
 
       let remaining = payment;

@@ -3,6 +3,7 @@
  */
 
 import db from './DatabaseService';
+import { money } from '../../money';
 import SalesService from './SalesService';
 
 class CustomersService {
@@ -163,7 +164,7 @@ class CustomersService {
     return db.withTransaction(async () => {
       const { balance } = await this.getCustomerBalance(customerId);
       if (payment > balance + 0.005) {
-        throw new Error(`That is more than the ${balance} this customer owes`);
+        throw new Error(`That is more than the ${money(balance)} this customer owes`);
       }
 
       const unpaid = await db.query(
