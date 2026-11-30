@@ -15,7 +15,7 @@ export default function ExpenseTypeFormPage() {
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
-      const res = await api.expenseType.fetchById(id);
+      const res = await api.expenseType.get(id);
       setInitial({ description: res.data.description ?? "" });
       setLoading(false);
     })();
@@ -26,7 +26,7 @@ export default function ExpenseTypeFormPage() {
     if (isEdit && id) {
       await api.expenseType.update(id, payload);
     } else {
-      await api.expenseType.createNew(payload);
+      await api.expenseType.create(payload);
     }
   };
 

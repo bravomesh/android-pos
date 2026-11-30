@@ -113,13 +113,13 @@ export async function loadSampleShop(cashierId = null) {
 
   const typeIds = {};
   for (const description of TYPES) {
-    typeIds[description] = (await api.productType.createNew({ description })).data.id;
+    typeIds[description] = (await api.productType.create({ description })).data.id;
   }
 
   const products = {};
   for (const [index, [name, type, cost, price, stock, reorder, unit = 'pcs']] of PRODUCTS.entries()) {
     const product = (
-      await api.product.createNew({
+      await api.product.create({
         name,
         productTypeId: typeIds[type],
         costPrice: cost,
@@ -137,12 +137,12 @@ export async function loadSampleShop(cashierId = null) {
 
   const vendors = [];
   for (const [name, description, address, mobile] of VENDORS) {
-    vendors.push((await api.vendor.createNew({ name, description, address, mobile })).data);
+    vendors.push((await api.vendor.create({ name, description, address, mobile })).data);
   }
 
   const customers = [];
   for (const [name, description, address, mobile] of CUSTOMERS) {
-    customers.push((await api.customer.createNew({ name, description, address, mobile })).data);
+    customers.push((await api.customer.create({ name, description, address, mobile })).data);
   }
 
   // Deliveries earlier in the week, each from the supplier of that line.
@@ -157,7 +157,7 @@ export async function loadSampleShop(cashierId = null) {
     ['Soft plush bunny', 3, 4, 620, 3, 1000],
   ];
   for (const [name, vendor, qty, price, ago, amountPaid] of deliveries) {
-    await api.receiving.createNew({
+    await api.receiving.create({
       productId: products[name].id,
       vendorId: vendors[vendor].id,
       qty,
@@ -171,8 +171,8 @@ export async function loadSampleShop(cashierId = null) {
 
   const expenseTypes = {};
   for (const [type, description, amount, ago] of EXPENSES) {
-    expenseTypes[type] ??= (await api.expenseType.createNew({ description: type })).data.id;
-    await api.expense.createNew({ amount, description, expenseTypeId: expenseTypes[type], spentAt: localDate(daysAgo(ago, 10)) });
+    expenseTypes[type] ??= (await api.expenseType.create({ description: type })).data.id;
+    await api.expense.create({ amount, description, expenseTypeId: expenseTypes[type], spentAt: localDate(daysAgo(ago, 10)) });
   }
 
   await api.product.adjustStock(

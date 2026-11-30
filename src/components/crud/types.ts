@@ -12,7 +12,7 @@ export interface ColumnDef<Row> {
 export interface ListPageProps<Row extends { id: number | string }> {
   title: string;
   columns: ColumnDef<Row>[];
-  fetchRows: () => Promise<Row[]>;          // page adapts api.<entity>.fetchAll/fetchByPages
+  fetchRows: () => Promise<Row[]>;          // page adapts api.<entity>.getAll
   searchRows?: (q: string) => Promise<Row[]>; // optional search
   onAdd: () => void;                         // navigate to /<entity>/new
   onEdit: (row: Row) => void;

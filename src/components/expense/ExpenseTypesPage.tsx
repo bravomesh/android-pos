@@ -22,8 +22,8 @@ export default function ExpenseTypesPage() {
       title="Expense Types"
         empty={{ icon: <CategoryIcon />, title: "No expense types yet", message: "Types group costs, like Rent or Transport." }}
       columns={columns}
-      fetchRows={async () => (await api.expenseType.fetchAll()).data}
-      searchRows={async (q: string) => (await api.expenseType.searchByIdAndGetByPages(q)).data}
+      fetchRows={async () => (await api.expenseType.getAll()).data}
+      searchRows={async (q: string) => (await api.expenseType.search(q)).data}
       onAdd={() => navigate("/expensetypes/new")}
       onEdit={(row) => navigate(`/expensetypes/edit/${row.id}`)}
       onDelete={async (row) => {

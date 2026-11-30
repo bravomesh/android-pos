@@ -31,8 +31,8 @@ export default function ReceivingFormPage() {
   useEffect(() => {
     (async () => {
       const [productsRes, vendorsRes] = await Promise.all([
-        api.product.fetchAll(),
-        api.vendor.fetchAll(),
+        api.product.getAll(),
+        api.vendor.getAll(),
       ]);
       const productOptions = (productsRes.data || []).map((p: { id: number | string; name: string }) => ({
         value: p.id,
@@ -52,7 +52,7 @@ export default function ReceivingFormPage() {
       );
 
       if (isEdit && id) {
-        const res = await api.receiving.fetchById(id);
+        const res = await api.receiving.get(id);
         const r = res.data;
         setInitial({
           productId: r.product_id ?? "",
@@ -79,7 +79,7 @@ export default function ReceivingFormPage() {
     if (isEdit && id) {
       await api.receiving.update(id, payload);
     } else {
-      await api.receiving.createNew(payload);
+      await api.receiving.create(payload);
     }
   };
 

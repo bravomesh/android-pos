@@ -23,7 +23,7 @@ export default function VendorFormPage() {
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
-      const res = await api.vendor.fetchById(id);
+      const res = await api.vendor.get(id);
       const v = res.data;
       setInitial({
         name: v.name ?? "",
@@ -47,7 +47,7 @@ export default function VendorFormPage() {
     if (isEdit && id) {
       await api.vendor.update(id, payload);
     } else {
-      await api.vendor.createNew(payload);
+      await api.vendor.create(payload);
     }
   };
 

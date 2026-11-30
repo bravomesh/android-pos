@@ -63,8 +63,8 @@ export default function VendorsPage() {
         avatarKey="name"
         empty={{ icon: <LocalShippingIcon />, title: "No vendors yet", message: "Add the suppliers you buy stock from." }}
         columns={columns}
-        fetchRows={async () => (await api.vendor.fetchAll()).data}
-        searchRows={async (q: string) => (await api.vendor.searchByIdAndGetByPages(q)).data}
+        fetchRows={async () => (await api.vendor.getAll()).data}
+        searchRows={async (q: string) => (await api.vendor.search(q)).data}
         onAdd={() => navigate("/vendors/new")}
         onEdit={(row) => navigate(`/vendors/edit/${row.id}`)}
         onDelete={async (row) => {

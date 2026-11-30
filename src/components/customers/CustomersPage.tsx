@@ -66,8 +66,8 @@ export default function CustomersPage() {
         avatarKey="name"
         empty={{ icon: <PeopleIcon />, title: "No customers yet", message: "Add regulars here to sell to them on account." }}
         columns={columns}
-        fetchRows={async () => (await api.customer.fetchAll()).data}
-        searchRows={async (q: string) => (await api.customer.searchByIdAndGetByPages(q)).data}
+        fetchRows={async () => (await api.customer.getAll()).data}
+        searchRows={async (q: string) => (await api.customer.search(q)).data}
         onAdd={() => navigate("/customers/new")}
         onEdit={(row) => navigate(`/customers/edit/${row.id}`)}
         // Removing a customer is the owner's call; shopkeepers add and edit them.
