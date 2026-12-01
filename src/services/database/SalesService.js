@@ -355,10 +355,11 @@ class SalesService {
   // ==================== CREDIT TRANSACTIONS ====================
 
   /**
-   * Record a credit transaction
+   * Record a credit transaction. `by` is who took the money; `at` lets one
+   * payment spread over several sales share a single time, so it lists once.
    */
-  async recordCreditTransaction(customerId, transactionId, billAmount, amountPaid, type = 'Sale') {
-    const now = new Date().toISOString();
+  async recordCreditTransaction(customerId, transactionId, billAmount, amountPaid, type = 'Sale', { by = null, at } = {}) {
+    const now = at || new Date().toISOString();
 
     // Get current balance for customer
     const pointer = await db.query(
@@ -399,9 +400,9 @@ class SalesService {
     // Insert credit transaction record
     await db.run(
       `INSERT INTO credit_transactions
-        (customer_id, transaction_id, amount_paid, bill_amount, balance, total_debt, type, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [customerId, transactionId, amountPaid, billAmount, newBalance, totalDebt, type, now]
+        (customer_id, transaction_id, amount_paid, bill_amount, balance, total_debt, type, created_at, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [customerId, transactionId, amountPaid, billAmount, newBalance, totalDebt, type, now, by]
     );
 
     // Update or insert pointer
@@ -516,7 +517,14 @@ class SalesService {
         c.name as customer_name,
         u.name as cashier_name,
         (SELECT COALESCE(SUM(qty), 0) FROM transaction_details
-          WHERE transaction_id = th.id) as items_count
+          WHERE transaction_id = th.id) as items_count,
+        -- What was handed over at the till. A credit sale's amount_paid
+        -- also grows with later account payments, so its deposit is read
+        -- from the ledger instead.
+        CASE WHEN th.sales_type = 'Credit'
+          THEN (SELECT COALESCE(SUM(amount_paid), 0) FROM credit_transactions
+                WHERE transaction_id = th.id AND type = 'Sale')
+          ELSE th.amount_paid END as paid_at_sale
       FROM transaction_headers th
       LEFT JOIN customers c ON th.customer_id = c.id
       LEFT JOIN users u ON th.created_by = u.id
@@ -527,6 +535,29 @@ class SalesService {
     );
 
     return transactions;
+  }
+
+  /**
+   * Payments customers made on their accounts in a date range, newest
+   * first, one row per payment however many sales it was spread over.
+   */
+  async getPaymentsByDateRange(startDate, endDate) {
+    return db.query(
+      `SELECT
+        ct.customer_id,
+        c.name as customer_name,
+        ct.created_by,
+        u.name as taken_by_name,
+        ct.created_at,
+        SUM(ct.amount_paid) as amount
+      FROM credit_transactions ct
+      LEFT JOIN customers c ON ct.customer_id = c.id
+      LEFT JOIN users u ON ct.created_by = u.id
+      WHERE ct.type = 'Payment' AND ${localDayOf('ct.created_at')} BETWEEN ? AND ?
+      GROUP BY ct.customer_id, ct.created_at, ct.created_by
+      ORDER BY ct.created_at DESC`,
+      [startDate, endDate]
+    );
   }
 
   /**

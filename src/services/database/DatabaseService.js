@@ -228,6 +228,7 @@ class DatabaseService {
         type TEXT DEFAULT 'Sale',
         is_reverted INTEGER DEFAULT 0,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        created_by INTEGER,
         FOREIGN KEY (customer_id) REFERENCES customers(id),
         FOREIGN KEY (transaction_id) REFERENCES transaction_headers(id)
       );
@@ -342,6 +343,8 @@ class DatabaseService {
     // What was paid to the supplier for a delivery. NULL means paid in full:
     // deliveries booked before this existed had no way to record credit.
     await addColumn('receivings', 'amount_paid', 'REAL');
+    // Who took a payment on account. NULL for payments taken before this.
+    await addColumn('credit_transactions', 'created_by', 'INTEGER');
 
     // Older installs stored no stock row for products created before the
     // stock table was populated on insert; backfill so they are countable.

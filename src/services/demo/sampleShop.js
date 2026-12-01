@@ -208,7 +208,7 @@ export async function loadSampleShop(cashierId = null) {
 
   // One customer has since paid part of what they owe.
   const { balance } = (await api.customer.getBalance(customers[3].id)).data;
-  if (balance > 0) await api.customer.receivePayment(customers[3].id, Math.min(1000, balance));
+  if (balance > 0) await api.customer.receivePayment(customers[3].id, Math.min(1000, balance), cashierId);
 
   return { products: PRODUCTS.length, vendors: VENDORS.length, customers: CUSTOMERS.length, sales: BASKETS.length };
 }
