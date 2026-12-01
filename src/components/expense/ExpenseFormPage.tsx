@@ -23,7 +23,7 @@ export default function ExpenseFormPage() {
 
   useEffect(() => {
     (async () => {
-      const typesRes = await api.expenseType.fetchAll();
+      const typesRes = await api.expenseType.getAll();
       const options = (typesRes.data || []).map((t: { id: number | string; description: string }) => ({
         value: t.id,
         label: t.description,
@@ -33,7 +33,7 @@ export default function ExpenseFormPage() {
       );
 
       if (isEdit && id) {
-        const res = await api.expense.fetchById(id);
+        const res = await api.expense.get(id);
         const e = res.data;
         setInitial({
           expenseTypeId: e.expense_type_id ?? "",
@@ -56,7 +56,7 @@ export default function ExpenseFormPage() {
     if (isEdit && id) {
       await api.expense.update(id, payload);
     } else {
-      await api.expense.createNew(payload);
+      await api.expense.create(payload);
     }
   };
 

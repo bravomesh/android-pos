@@ -7,6 +7,8 @@ export interface CartItemInput {
   qty: number;
   price: number | string;
   discount: number | string;
+  /** How many were on the shelf when it was added; left out for services. */
+  inStock?: number;
 }
 
 export interface CartLine {
@@ -18,6 +20,7 @@ export interface CartLine {
   discountTotal: number;
   sellingPrice: number;
   totalPrice: number;
+  inStock?: number;
 }
 
 // Money fields start as formatted strings and become numbers after the first
@@ -66,6 +69,7 @@ const buildLine = (item: CartItemInput): CartLine => {
     discountTotal: currency(item.discount).multiply(item.qty).value,
     sellingPrice,
     totalPrice: currency(sellingPrice).multiply(item.qty).value,
+    inStock: item.inStock,
   };
 };
 

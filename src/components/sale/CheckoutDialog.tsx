@@ -122,7 +122,7 @@ export default function CheckoutDialog({ open, onClose, onCompleted }: CheckoutD
 
     (async () => {
       try {
-        const res = await api.customer.fetchAll();
+        const res = await api.customer.getAll();
         setCustomers(res.data || []);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to load customers");

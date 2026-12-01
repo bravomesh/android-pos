@@ -80,7 +80,7 @@ export default function ProductFormPage() {
 
   useEffect(() => {
     (async () => {
-      const typesRes = await api.productType.fetchAll();
+      const typesRes = await api.productType.getAll();
       const options = (typesRes.data || []).map((t: { id: number | string; description: string }) => ({
         value: t.id,
         label: t.description,
@@ -90,7 +90,7 @@ export default function ProductFormPage() {
       );
 
       if (isEdit && id) {
-        const res = await api.product.fetchById(id);
+        const res = await api.product.get(id);
         const p = res.data;
         setCodes({ sku: p.sku ?? "", barcode: p.barcode ?? "" });
         setInitial({
@@ -129,7 +129,7 @@ export default function ProductFormPage() {
       await api.product.update(id, payload);
     } else {
       payload.openingStock = Number(values.openingStock) || 0;
-      await api.product.createNew(payload);
+      await api.product.create(payload);
     }
   };
 

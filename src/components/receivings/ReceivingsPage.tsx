@@ -32,8 +32,8 @@ export default function ReceivingsPage() {
         avatarKey="product_name"
         empty={{ icon: <MoveToInboxIcon />, title: "No stock received yet", message: "Each delivery you book in here adds to stock." }}
       columns={columns}
-      fetchRows={async () => (await api.receiving.fetchAll()).data}
-      searchRows={async (q: string) => (await api.receiving.searchByIdAndGetByPages(q)).data}
+      fetchRows={async () => (await api.receiving.getAll()).data}
+      searchRows={async (q: string) => (await api.receiving.search(q)).data}
       onAdd={() => navigate("/receivings/new")}
       onEdit={(row) => navigate(`/receivings/edit/${row.id}`)}
       onDelete={async (row) => {

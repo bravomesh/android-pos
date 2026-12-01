@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// Android installs an update only when its versionCode is higher than the
+// installed app's, so the commit count is used: every commit is a newer
+// version, and nobody has to remember to bump it. 1 outside a git checkout.
+def commitCount = {
+    try {
+        return 'git rev-list --count HEAD'.execute(null, rootDir).text.trim().toInteger()
+    } catch (ignored) {
+        return 1
+    }
+}
+
 android {
     namespace "com.pos.mobilepos"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,7 +18,7 @@ android {
         applicationId "com.pos.mobilepos"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode commitCount()
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

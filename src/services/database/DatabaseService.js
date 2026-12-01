@@ -1,8 +1,6 @@
 /**
- * Mobile POS - SQLite Database Service
- *
- * This service handles all database operations using Capacitor SQLite plugin.
- * It replaces the backend Node.js/Express API with direct SQLite access.
+ * The SQLite database on the device: connection, schema, migrations,
+ * transactions, and whole-shop export and restore.
  */
 
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';

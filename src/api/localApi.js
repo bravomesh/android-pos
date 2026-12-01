@@ -1,10 +1,8 @@
 /**
  * Local API Adapter
  *
- * This module provides the same API interface as the original HTTP-based API,
- * but routes all calls to local SQLite database services instead.
- *
- * This minimizes changes needed in existing React components.
+ * Routes every api call to the local SQLite services, and wraps each result
+ * as `{ data }` so screens read every answer the same way.
  */
 
 import {
@@ -18,9 +16,7 @@ import {
   UsersService
 } from '../services/database';
 
-/**
- * Wrap service calls to match axios response format
- */
+/** Every result travels as { data }. */
 const wrapResponse = (data) => ({
   data,
   status: 200,
@@ -28,29 +24,19 @@ const wrapResponse = (data) => ({
 });
 
 /**
- * The original HTTP-era components call `fetchAll`, `fetchByPages`,
- * `fetchById`, `createNew` and `searchByIdAndGetByPages` on every entity
- * module (see ApiAutoFetchDatagrid.js / product/customer/vendor/expense/
- * receiving list+form screens). This adds those names on top of the modern
- * `getAll/getById/create/update/delete` object without changing the latter.
- *
- * On-device datasets are small, so `fetchAll`/`fetchByPages` both just
- * return every row with an empty pagination header (getPaginationInfo(undefined)
- * degrades to `{}`, which the datagrid/pagination controls already handle
- * gracefully, footer is hidden, prev/next are inert).
- *
- * `searchByIdAndGetByPages` matches the legacy "type an id or a name" search
- * box behaviour: exact match on `id`, partial (case-insensitive) match on any
- * of `searchFields`.
+ * Lists on a till are small, so `getAll` returns every row rather than the
+ * services' default page of 50, and `search` filters that list: an exact
+ * match on `id`, or a partial, case-insensitive match on any of
+ * `searchFields`.
  */
-const BIG_LIMIT = 1000000;
+const ALL_ROWS = 1000000;
 
-const withLegacyMethods = (baseApi, { supportsPaging = true, searchFields = [] } = {}) => {
-  const fetchAll = async () =>
-    (supportsPaging ? baseApi.getAll({ limit: BIG_LIMIT }) : baseApi.getAll());
+const withList = (baseApi, { supportsPaging = true, searchFields = [] } = {}) => {
+  const getAll = async () =>
+    (supportsPaging ? baseApi.getAll({ limit: ALL_ROWS }) : baseApi.getAll());
 
-  const searchByIdAndGetByPages = async (query) => {
-    const res = await fetchAll();
+  const search = async (query) => {
+    const res = await getAll();
     const q = String(query).trim().toLowerCase();
 
     const list = (res.data || []).filter((row) => {
@@ -64,14 +50,7 @@ const withLegacyMethods = (baseApi, { supportsPaging = true, searchFields = [] }
     return wrapResponse(list);
   };
 
-  return {
-    ...baseApi,
-    fetchAll,
-    fetchByPages: fetchAll,
-    fetchById: (id) => baseApi.getById(id),
-    createNew: (data) => baseApi.create(data),
-    searchByIdAndGetByPages
-  };
+  return { ...baseApi, getAll, search };
 };
 
 /**
@@ -133,7 +112,7 @@ const productsApiBase = {
   }
 };
 
-export const productsApi = withLegacyMethods(productsApiBase, {
+export const productsApi = withList(productsApiBase, {
   searchFields: ['name', 'description', 'sku', 'barcode']
 });
 
@@ -167,7 +146,7 @@ const productTypesApiBase = {
   }
 };
 
-export const productTypesApi = withLegacyMethods(productTypesApiBase, {
+export const productTypesApi = withList(productTypesApiBase, {
   supportsPaging: false,
   searchFields: ['description']
 });
@@ -212,7 +191,7 @@ const customersApiBase = {
   }
 };
 
-export const customersApi = withLegacyMethods(customersApiBase, {
+export const customersApi = withList(customersApiBase, {
   searchFields: ['name', 'email', 'mobile', 'address']
 });
 
@@ -251,7 +230,7 @@ const vendorsApiBase = {
   }
 };
 
-export const vendorsApi = withLegacyMethods(vendorsApiBase, {
+export const vendorsApi = withList(vendorsApiBase, {
   searchFields: ['name', 'email', 'mobile', 'address']
 });
 
@@ -408,7 +387,7 @@ const receivingsApiBase = {
   }
 };
 
-export const receivingsApi = withLegacyMethods(receivingsApiBase, {
+export const receivingsApi = withList(receivingsApiBase, {
   searchFields: ['product_name', 'vendor_name']
 });
 
@@ -442,7 +421,7 @@ const expensesApiBase = {
   }
 };
 
-export const expensesApi = withLegacyMethods(expensesApiBase, {
+export const expensesApi = withList(expensesApiBase, {
   searchFields: ['description']
 });
 
@@ -476,7 +455,7 @@ const expenseTypesApiBase = {
   }
 };
 
-export const expenseTypesApi = withLegacyMethods(expenseTypesApiBase, {
+export const expenseTypesApi = withList(expenseTypesApiBase, {
   supportsPaging: false,
   searchFields: ['description']
 });

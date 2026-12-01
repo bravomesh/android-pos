@@ -36,8 +36,8 @@ export default function ExpensesPage() {
       }
       empty={{ icon: <ReceiptIcon />, title: "No expenses yet", message: "Record rent, power, transport and other costs to see your real profit." }}
       columns={columns}
-      fetchRows={async () => (await api.expense.fetchAll()).data}
-      searchRows={async (q: string) => (await api.expense.searchByIdAndGetByPages(q)).data}
+      fetchRows={async () => (await api.expense.getAll()).data}
+      searchRows={async (q: string) => (await api.expense.search(q)).data}
       onAdd={() => navigate("/expense/new")}
       onEdit={(row) => navigate(`/expense/edit/${row.id}`)}
       onDelete={async (row) => {

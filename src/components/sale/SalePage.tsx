@@ -95,6 +95,7 @@ export default function SalePage() {
           qty: 1,
           price: Number(product.selling_price),
           discount: 0,
+          inStock: product.track_stock !== 0 ? Number(product.stock_qty) : undefined,
         })
       );
     }

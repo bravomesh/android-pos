@@ -51,8 +51,8 @@ export function useSaleProducts(): UseSaleProductsResult {
     if (showSpinner) setLoading(true);
     try {
       const [productsRes, typesRes] = await Promise.all([
-        api.product.fetchAll(),
-        api.productType.fetchAll(),
+        api.product.getAll(),
+        api.productType.getAll(),
       ]);
       // Photos are bulky and do not change with a sale, so they are read
       // when the screen opens and not again on every refresh.

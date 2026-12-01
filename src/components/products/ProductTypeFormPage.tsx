@@ -15,7 +15,7 @@ export default function ProductTypeFormPage() {
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
-      const res = await api.productType.fetchById(id);
+      const res = await api.productType.get(id);
       setInitial({ description: res.data.description ?? "" });
       setLoading(false);
     })();
@@ -26,7 +26,7 @@ export default function ProductTypeFormPage() {
     if (isEdit && id) {
       await api.productType.update(id, payload);
     } else {
-      await api.productType.createNew(payload);
+      await api.productType.create(payload);
     }
   };
 

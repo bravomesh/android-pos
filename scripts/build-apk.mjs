@@ -38,7 +38,7 @@ say(`Done: ${OUT} (${mb} MB)`);
 
 if (install) {
   step("Installing on the phone…", "adb", ["install", "-r", OUT]);
-  say("Installed. Open Mobile POS on the phone.");
+  say("Installed. Open Daisy's Baby Shop on the phone.");
 } else {
   say("Copy it to the phone (USB, Drive, email…), open it there and allow installing from that source.");
   say("Or plug the phone in and run: npm run apk:install");

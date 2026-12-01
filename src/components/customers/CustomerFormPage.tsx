@@ -23,7 +23,7 @@ export default function CustomerFormPage() {
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
-      const res = await api.customer.fetchById(id);
+      const res = await api.customer.get(id);
       const c = res.data;
       setInitial({
         name: c.name ?? "",
@@ -47,7 +47,7 @@ export default function CustomerFormPage() {
     if (isEdit && id) {
       await api.customer.update(id, payload);
     } else {
-      await api.customer.createNew(payload);
+      await api.customer.create(payload);
     }
   };
 

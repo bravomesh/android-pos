@@ -1,8 +1,6 @@
 /**
- * API Index - Mobile POS
- *
- * This module exports the local SQLite-based API instead of HTTP calls.
- * The interface remains the same to minimize changes in React components.
+ * The one object every screen calls. Each entity maps onto the local SQLite
+ * services through ./localApi.
  */
 
 import {
@@ -20,7 +18,6 @@ import {
 } from './localApi';
 import SyncService from '../services/sync/SyncService';
 
-// Map to original API structure used by components
 const auth = {
   login: async ({ username, password }) => {
     try {
@@ -32,23 +29,13 @@ const auth = {
   }
 };
 
-// Every entity below exposes both the modern names (getAll/get/create/...)
-// and the legacy HTTP-era names components actually call (fetchAll/
-// fetchByPages/fetchById/createNew/searchByIdAndGetByPages). See
-// src/api/localApi.js `withLegacyMethods` for how the legacy names are
-// implemented on top of the local SQLite services.
 const buildEntity = (localEntityApi) => ({
-  getAll: (params) => localEntityApi.getAll(params),
+  getAll: () => localEntityApi.getAll(),
   get: (id) => localEntityApi.getById(id),
   create: (data) => localEntityApi.create(data),
   update: (id, data) => localEntityApi.update(id, data),
   delete: (id) => localEntityApi.delete(id),
-
-  fetchAll: () => localEntityApi.fetchAll(),
-  fetchByPages: () => localEntityApi.fetchByPages(),
-  fetchById: (id) => localEntityApi.fetchById(id),
-  createNew: (data) => localEntityApi.createNew(data),
-  searchByIdAndGetByPages: (query) => localEntityApi.searchByIdAndGetByPages(query)
+  search: (query) => localEntityApi.search(query)
 });
 
 const productType = buildEntity(productTypesApi);

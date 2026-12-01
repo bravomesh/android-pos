@@ -55,8 +55,8 @@ export default function ProductsPage() {
       avatarKey="name"
       empty={{ icon: <Inventory2Icon />, title: "No products yet", message: "Add what you sell, with its price and how many you have." }}
       columns={columns}
-      fetchRows={async () => (await api.product.fetchAll()).data}
-      searchRows={async (q: string) => (await api.product.searchByIdAndGetByPages(q)).data}
+      fetchRows={async () => (await api.product.getAll()).data}
+      searchRows={async (q: string) => (await api.product.search(q)).data}
       onAdd={() => navigate("/products/new")}
       onEdit={(row) => navigate(`/products/edit/${row.id}`)}
       onDelete={async (row) => {
