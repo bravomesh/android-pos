@@ -152,9 +152,10 @@ class CustomersService {
    *
    * The payment is applied to their unpaid credit sales oldest first, so
    * each sale's amount_paid stays true and the credit reports, which read
-   * the sales, agree with the account balance.
+   * the sales, agree with the account balance. `takenBy` is the user who
+   * took the money, so the owner can see whose hands it passed through.
    */
-  async receivePayment(customerId, amount) {
+  async receivePayment(customerId, amount, takenBy = null) {
     const payment = Math.round(Number(amount) * 100) / 100;
 
     if (!Number.isFinite(payment) || payment <= 0) {
@@ -187,7 +188,7 @@ class CustomersService {
           'UPDATE transaction_headers SET amount_paid = amount_paid + ?, updated_at = ? WHERE id = ?',
           [applied, now, sale.id]
         );
-        await SalesService.recordCreditTransaction(customerId, sale.id, 0, applied, 'Payment');
+        await SalesService.recordCreditTransaction(customerId, sale.id, 0, applied, 'Payment', { by: takenBy, at: now });
         remaining -= applied;
       }
 

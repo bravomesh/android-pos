@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { selectIsAdmin } from "../../reducers/auth";
+import { selectIsAdmin, selectUser } from "../../reducers/auth";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import PeopleIcon from "@mui/icons-material/PeopleAltRounded";
@@ -24,6 +24,7 @@ interface CustomerRow {
 export default function CustomersPage() {
   const navigate = useNavigate();
   const isOwner = useSelector(selectIsAdmin);
+  const user = useSelector(selectUser);
   const [paying, setPaying] = useState<CustomerRow | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -82,7 +83,7 @@ export default function CustomersPage() {
       <TakePaymentDialog
         party={paying && { id: paying.id, name: paying.name, owed: paying.outstanding_balance }}
         title={(name) => `Payment from ${name}`}
-        pay={async (id, amount) => (await api.customer.receivePayment(id, amount)).data.balance}
+        pay={async (id, amount) => (await api.customer.receivePayment(id, amount, user?.id)).data.balance}
         done={(name, left) => `Payment taken. ${name} now owes ${left}`}
         confirmLabel="Take payment"
         onClose={() => setPaying(null)}

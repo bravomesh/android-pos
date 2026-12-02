@@ -57,7 +57,7 @@ const product = {
 const customer = {
   ...buildEntity(customersApi),
   getBalance: (id) => customersApi.getBalance(id),
-  receivePayment: (id, amount) => customersApi.receivePayment(id, amount)
+  receivePayment: (id, amount, takenBy) => customersApi.receivePayment(id, amount, takenBy)
 };
 
 const vendor = {
@@ -75,6 +75,8 @@ const transaction = {
   checkoutCounterSale: (transactionId, data) => transactionApi.checkoutCounterSale(transactionId, data),
   checkoutCreditSale: (transactionId, data) => transactionApi.checkoutCreditSale(transactionId, data),
   getSales: (startDate, endDate) => transactionApi.getSales(startDate, endDate),
+  // Money customers paid off their accounts, and who took it.
+  getPayments: (startDate, endDate) => transactionApi.getPayments(startDate, endDate),
   getSale: (id) => transactionApi.getTransaction(id),
   // Returns and mistakes: puts the goods back and takes any debt off the
   // customer's account. The sale stays on record, marked Reversed.

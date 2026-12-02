@@ -32,10 +32,24 @@ interface SaleRow {
   sales_type: "Counter" | "Credit";
   transaction_status: "Done" | "Reversed";
   customer_name: string | null;
+  created_by: number | null;
   cashier_name: string | null;
   net_amount: number;
   amount_paid: number;
+  paid_at_sale: number;
+  discount_on_total: number;
+  tax: string;
+  tax_amount: number;
   items_count: number;
+}
+
+interface PaymentRow {
+  customer_id: number;
+  customer_name: string | null;
+  created_by: number | null;
+  taken_by_name: string | null;
+  created_at: string;
+  amount: number;
 }
 
 interface SaleLine {
@@ -60,9 +74,9 @@ const dayLabel = (day: string) => {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 };
 
-function Summary({ label, value, format, color }: { label: string; value: number; format?: (v: number) => string; color: string }) {
+function Summary({ label, value, format, color, testId }: { label: string; value: number; format?: (v: number) => string; color: string; testId?: string }) {
   return (
-    <Card sx={{ p: 2, position: "relative", overflow: "hidden" }}>
+    <Card sx={{ p: 2, position: "relative", overflow: "hidden" }} data-testid={testId}>
       <Box aria-hidden sx={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${alpha(color, 0.14)}, transparent 60%)` }} />
       <Typography variant="caption" color="text.secondary" component="div" sx={{ fontWeight: 700, position: "relative" }} noWrap>
         {label}
@@ -81,6 +95,9 @@ export default function SalesHistoryPage() {
   const canReverse = useSelector(selectIsAdmin);
   const [day, setDay] = useState(localDay());
   const [sales, setSales] = useState<SaleRow[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
+  // Whose sales and payments are shown; null is everyone.
+  const [person, setPerson] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<number | null>(null);
   const [lines, setLines] = useState<Record<number, SaleLine[]>>({});
@@ -89,7 +106,9 @@ export default function SalesHistoryPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setSales((await api.transaction.getSales(day, day)).data || []);
+      const [s, p] = await Promise.all([api.transaction.getSales(day, day), api.transaction.getPayments(day, day)]);
+      setSales(s.data || []);
+      setPayments(p.data || []);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load sales");
     } finally {
@@ -100,6 +119,7 @@ export default function SalesHistoryPage() {
   useEffect(() => {
     load();
     setOpenId(null);
+    setPerson(null);
   }, [load]);
 
   const toggle = async (sale: SaleRow) => {
@@ -130,9 +150,19 @@ export default function SalesHistoryPage() {
     }
   };
 
-  const done = sales.filter((s) => s.transaction_status === "Done");
+  // Everyone who sold or took a payment this day, for the filter.
+  const people = new Map<number, string>();
+  sales.forEach((s) => s.created_by != null && people.set(s.created_by, s.cashier_name || `User ${s.created_by}`));
+  payments.forEach((p) => p.created_by != null && people.set(p.created_by, p.taken_by_name || `User ${p.created_by}`));
+  const shownSales = person === null ? sales : sales.filter((s) => s.created_by === person);
+  const shownPayments = person === null ? payments : payments.filter((p) => p.created_by === person);
+
+  const done = shownSales.filter((s) => s.transaction_status === "Done");
   const takings = done.reduce((sum, s) => sum + (s.net_amount || 0), 0);
   const onAccount = done.filter((s) => s.sales_type === "Credit").reduce((sum, s) => sum + (s.net_amount - s.amount_paid), 0);
+  // The money that should be in the drawer: paid at the till plus paid off accounts.
+  const moneyTaken =
+    done.reduce((sum, s) => sum + (s.paid_at_sale || 0), 0) + shownPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
   const isToday = day === localDay();
   const navButton = { width: 48, height: 48, flexShrink: 0, bgcolor: "background.paper", border: `1px solid ${theme.palette.divider}` };
 
@@ -166,16 +196,32 @@ export default function SalesHistoryPage() {
         </IconButton>
       </Box>
 
+      {people.size > 1 && (
+        <Box role="group" aria-label="Whose sales" sx={{ display: "flex", gap: 1, overflowX: "auto", pb: 0.5 }}>
+          {[[null, "Everyone"] as const, ...people.entries()].map(([id, name]) => (
+            <Chip
+              key={id ?? "all"}
+              label={name}
+              clickable
+              aria-pressed={person === id}
+              color={person === id ? "primary" : "default"}
+              variant={person === id ? "filled" : "outlined"}
+              onClick={() => setPerson(id)}
+              sx={{ minHeight: 40, fontWeight: 700 }}
+              data-testid={`person-${id ?? "all"}`}
+            />
+          ))}
+        </Box>
+      )}
+
       <Typography data-testid="sales-summary" className="sr-only">
         {done.length} sale{done.length === 1 ? "" : "s"} · {money(takings)}
       </Typography>
-      {/* Takings matter most: full width on a phone, first of three on wider screens. */}
-      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" } }}>
-        <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}>
-          <Summary label="Takings" value={takings} format={moneyShort} color={theme.palette.primary.main} />
-        </Box>
-        <Summary label="Sales" value={done.length} color={theme.palette.secondary.main} />
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" } }}>
+        <Summary label="Takings" value={takings} format={moneyShort} color={theme.palette.primary.main} />
+        <Summary label="Money taken" value={moneyTaken} format={moneyShort} color={theme.palette.success.main} testId="money-taken" />
         <Summary label="On account" value={onAccount} format={moneyShort} color={theme.palette.warning.main} />
+        <Summary label="Sales" value={done.length} color={theme.palette.secondary.main} />
       </Box>
 
       {loading ? (
@@ -187,7 +233,7 @@ export default function SalesHistoryPage() {
             </Card>
           ))}
         </Box>
-      ) : sales.length === 0 ? (
+      ) : shownSales.length === 0 ? (
         <Card>
           <EmptyState
             icon={<ReceiptLongIcon />}
@@ -197,7 +243,7 @@ export default function SalesHistoryPage() {
         </Card>
       ) : (
         <Box sx={{ display: "grid", gap: 1.5 }}>
-          {sales.map((sale, index) => {
+          {shownSales.map((sale, index) => {
             const reversed = sale.transaction_status === "Reversed";
             const open = openId === sale.id;
             const edge = reversed
@@ -260,6 +306,22 @@ export default function SalesHistoryPage() {
                         </Typography>
                       </Box>
                     ))}
+                    {sale.discount_on_total > 0 && (
+                      <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.5, color: "success.main" }}>
+                        <Typography variant="body2">Basket discount</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          −{money(sale.discount_on_total)}
+                        </Typography>
+                      </Box>
+                    )}
+                    {sale.tax_amount > 0 && (
+                      <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}>
+                        <Typography variant="body2">Tax ({sale.tax}%)</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {money(sale.tax_amount)}
+                        </Typography>
+                      </Box>
+                    )}
                     {!reversed && canReverse && (
                       <Button
                         color="error"
@@ -276,6 +338,38 @@ export default function SalesHistoryPage() {
               </Card>
             );
           })}
+        </Box>
+      )}
+
+      {!loading && shownPayments.length > 0 && (
+        <Box sx={{ display: "grid", gap: 1.5 }}>
+          <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700, mt: 1 }}>
+            Paid on accounts
+          </Typography>
+          {shownPayments.map((p) => (
+            <Card
+              key={`${p.customer_id}-${p.created_at}`}
+              data-testid="account-payment"
+              sx={{
+                position: "relative",
+                "&::before": { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 4, bgcolor: theme.palette.success.main },
+              }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 2, pl: 2.5 }}>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography variant="subtitle1" noWrap>
+                    {p.customer_name || "Customer"} · {time(p.created_at)}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {p.taken_by_name ? `Taken by ${p.taken_by_name}` : "Taker not recorded"}
+                  </Typography>
+                </Box>
+                <Typography variant="h6" sx={{ flexShrink: 0 }}>
+                  {money(p.amount)}
+                </Typography>
+              </Box>
+            </Card>
+          ))}
         </Box>
       )}
 

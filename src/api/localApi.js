@@ -185,8 +185,8 @@ const customersApiBase = {
     return wrapResponse(balance);
   },
 
-  receivePayment: async (id, amount) => {
-    const balance = await CustomersService.receivePayment(id, amount);
+  receivePayment: async (id, amount, takenBy) => {
+    const balance = await CustomersService.receivePayment(id, amount, takenBy);
     return wrapResponse(balance);
   }
 };
@@ -288,6 +288,11 @@ export const transactionApi = {
   getSales: async (startDate, endDate) => {
     const sales = await SalesService.getTransactionsByDateRange(startDate, endDate);
     return wrapResponse(sales);
+  },
+
+  getPayments: async (startDate, endDate) => {
+    const payments = await SalesService.getPaymentsByDateRange(startDate, endDate);
+    return wrapResponse(payments);
   },
 
   /**
